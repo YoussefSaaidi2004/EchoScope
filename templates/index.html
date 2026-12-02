@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f8">
+  <meta name="description" content="Interface de recherche BUS-UCLM pour l'analyse d'échographies mammaires.">
+  <title>ÉchoScope — Analyse BUS-UCLM</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <div class="brand-row">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M4 16h5l3-8 6 16 4-10 2 2h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">ÉchoScope</span>
+          <span class="brand-caption">Plateforme de recherche · BUS-UCLM</span>
+        </span>
+      </div>
+      <span class="research-badge"><span></span> Prototype de recherche</span>
+    </div>
+    <div class="intro">
+      <div>
+        <p class="eyebrow">Analyse assistée par IA</p>
+        <h1>Analyse d'échographie mammaire</h1>
+        <p class="intro-copy">Visualisez la classification du modèle et les contours segmentés dans un espace de travail unique.</p>
+      </div>
+      <div class="privacy-note">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 3 19 6v5c0 4.5-2.9 8-7 10-4.1-2-7-5.5-7-10V6l7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Les résultats sont expérimentaux et ne constituent pas un diagnostic.</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="viewer-col" aria-label="Image">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">01 · EXAMEN</p>
+          <h2>Image à analyser</h2>
+        </div>
+        <span class="format-badge">PNG · JPG · TIFF · WEBP</span>
+      </div>
+      <div class="stage-wrap">
+        <div class="stage" id="stage" hidden>
+          <img id="base" alt="Échographie importée">
+        </div>
+
+        <label class="drop" id="drop" for="file">
+          <input type="file" id="file" accept="image/png,image/jpeg,image/bmp,image/tiff,image/webp">
+          <span class="upload-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M16 21V8m0 0-5 5m5-5 5 5M7 20v5h18v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="drop-title">Déposez votre échographie ici</span>
+          <span class="drop-sub">ou cliquez pour parcourir vos fichiers</span>
+          <span class="drop-meta">PNG, JPG, BMP, TIFF ou WebP <span aria-hidden="true">·</span> 16 Mo max</span>
+        </label>
+      </div>
+
+      <div class="toolbar" id="toolbar" hidden>
+        <button type="button" class="ghost" id="reset">Changer d'image</button>
+      </div>
+    </section>
+
+    <section class="result-col" aria-label="Résultat" aria-live="polite">
+      <div class="section-heading result-heading">
+        <div>
+          <p class="section-kicker">02 · COMPTE RENDU</p>
+          <h2>Résultat de l'analyse</h2>
+        </div>
+        <span class="model-badge"><span></span> BUS-UCLM</span>
+      </div>
+      <div class="empty" id="empty">
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <rect x="7" y="7" width="34" height="34" rx="10" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M14 25h5l3-8 6 15 4-10 2 3h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h2>Aucune analyse pour l'instant</h2>
+        <p>Importez une échographie pour afficher la classification du modèle, ses scores et les contours segmentés.</p>
+        <div class="empty-steps"><span>Importer une image</span><i></i><span>Consulter les résultats</span></div>
+      </div>
+
+      <div class="loading" id="loading" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Analyse en cours…</p>
+      </div>
+
+      <div class="error" id="error" hidden role="alert">
+        <h2>L'analyse a échoué</h2>
+        <p id="errorMsg"></p>
+      </div>
+
+      <div class="result" id="result" hidden>
+        <p class="verdict-label"><span></span> Résultat de la classification</p>
+        <h2 class="verdict" id="verdict"></h2>
+        <p class="verdict-sub" id="verdictSub"></p>
+
+        <div class="score">
+          <div class="score-head">
+            <span>Score de présence d'une lésion</span>
+            <strong id="tumorVal"></strong>
+          </div>
+          <div class="bar" id="tumorBar">
+            <div class="fill"></div>
+            <div class="tick" title="Seuil de décision"></div>
+          </div>
+          <p class="score-foot">Seuil de décision : <span id="tumorThr"></span></p>
+        </div>
+
+        <div class="score" id="malBlock">
+          <div class="score-head">
+            <span>Score de malignité (si lésion)</span>
+            <strong id="malVal"></strong>
+          </div>
+          <div class="bar" id="malBar">
+            <div class="fill"></div>
+            <div class="tick" title="Seuil de décision"></div>
+          </div>
+          <p class="score-foot">Seuil de décision : <span id="malThr"></span></p>
+        </div>
+
+        <div class="facts-card">
+          <h3>Détails de l'analyse</h3>
+          <dl class="facts">
+            <div><dt>Surface du masque U-Net</dt><dd id="areaUnet"></dd></div>
+            <div><dt>Surface du masque U-Net + RL</dt><dd id="areaRl"></dd></div>
+            <div><dt>Retouches de l'agent RL</dt><dd id="rlSteps"></dd></div>
+            <div><dt>Temps d'analyse</dt><dd id="time"></dd></div>
+          </dl>
+        </div>
+
+        <p class="note" id="normalNote" hidden>
+          Aucune lésion n'est retenue. Les contours sont masqués par défaut : sur les images normales,
+          le U-Net en trace souvent à tort. Tu peux les afficher avec la superposition.
+        </p>
+        <p class="note">
+          Les scores ne sont pas des probabilités cliniques : ce sont des sorties de modèle comparées
+          à des seuils fixés sur un petit jeu de validation.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span class="foot-mark" aria-hidden="true">i</span>
+    <p><strong>Limites de la recherche</strong><br>
+      Données d'entraînement : 683 images de 38 patientes. Les performances mesurées sur le jeu de test
+      (8 patientes) ne suffisent pas pour un usage clinique. Cet outil ne remplace pas l'avis d'un professionnel de santé.</p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
